@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Gửi người anh yêu ❤️</title>
+    <style>
+      /* --- CÀI ĐẶT CHUNG --- */
+      body,
+      html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #050005; /* Nền tối để nổi bật hiệu ứng hạt */
+        overflow: hidden;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        color: white;
+      }
+
+      /* --- HIỆU ỨNG HẠT (CANVAS) --- */
+      #particle-canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* --- MÀN HÌNH CHỜ (ẤN 2 LẦN) --- */
+      #intro-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle, #2a0013 0%, #000000 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        transition: opacity 1s ease-out;
+        cursor: pointer;
+      }
+
+      .tap-text {
+        font-size: 24px;
+        color: #ff66a3;
+        text-align: center;
+        animation: pulse 1.5s infinite;
+        text-shadow: 0 0 10px #ff66a3;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+          opacity: 0.8;
+        }
+        50% {
+          transform: scale(1.1);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 0.8;
+        }
+      }
+
+      /* --- NỘI DUNG CHÍNH --- */
+      #main-content {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: none; /* Ẩn lúc đầu */
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+      }
+
+      /* --- QUẢ CẦU 3D --- */
+      .scene {
+        width: 300px;
+        height: 300px;
+        perspective: 1200px;
+        margin-top: -50px;
+      }
+
+      .sphere {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        transform-style: preserve-3d;
+        animation: rotateSphere 20s infinite linear;
+      }
+
+      .img-card {
+        position: absolute;
+        top: 30%;
+        left: 35%;
+        width: 90px;
+        height: 120px;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 0 15px rgba(255, 102, 163, 0.6);
+        border: 2px solid #ffb3d1;
+        backface-visibility: visible;
+      }
+
+      .img-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      @keyframes rotateSphere {
+        0% {
+          transform: rotateX(-15deg) rotateY(0deg);
+        }
+        100% {
+          transform: rotateX(-15deg) rotateY(360deg);
+        }
+      }
+
+      /* --- BIỂU TƯỢNG LÁ THƯ --- */
+      #letter-icon-btn {
+        position: absolute;
+        bottom: 50px;
+        background: none;
+        border: none;
+        color: #ff66a3;
+        font-size: 50px;
+        cursor: pointer;
+        animation: bounce 2s infinite;
+        filter: drop-shadow(0 0 10px #ff66a3);
+        z-index: 20;
+      }
+
+      @keyframes bounce {
+        0%,
+        20%,
+        50%,
+        80%,
+        100% {
+          transform: translateY(0);
+        }
+        40% {
+          transform: translateY(-20px);
+        }
+        60% {
+          transform: translateY(-10px);
+        }
+      }
+
+      /* --- POPUP LÁ THƯ --- */
+      #letter-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 200;
+        backdrop-filter: blur(5px);
+      }
+
+      .letter-content {
+        background: #fff0f5;
+        color: #333;
+        width: 80%;
+        max-width: 400px;
+        padding: 30px;
+        border-radius: 15px;
+        text-align: center;
+        position: relative;
+        box-shadow: 0 0 30px #ff66a3;
+        border: 3px dashed #ff99c2;
+        animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+
+      .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 15px;
+        font-size: 24px;
+        color: #ff3385;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      @keyframes popIn {
+        0% {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .letter-title {
+        color: #e6005c;
+        font-size: 24px;
+        margin-bottom: 15px;
+        font-weight: bold;
+      }
+      .letter-body {
+        font-size: 16px;
+        line-height: 1.6;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <audio id="bg-music" src="daloyeuemnhieu.mp3"></audio>
+
+    <canvas id="particle-canvas"></canvas>
+
+    <div id="intro-screen">
+      <div class="tap-text">Chạm vào màn hình 2 lần nhé! ❤️</div>
+    </div>
+
+    <div id="main-content">
+      <div class="scene">
+        <div class="sphere" id="sphere-container"></div>
+      </div>
+
+      <button id="letter-icon-btn">
+        💌<br /><span style="font-size: 16px">Mở thư</span>
+      </button>
+    </div>
+
+    <div id="letter-modal">
+      <div class="letter-content">
+        <div class="close-btn" id="close-letter">×</div>
+        <div class="letter-title">Gửi Em...</div>
+        <div class="letter-body">
+          Hôm nay 01/06 🧸. Gửi đến em ngàn lời chúc vui vẻ, ấm áp và bình yên
+          nhất. Anh mong em sẽ có được tất cả mọi điều tốt đẹp trên đời, chỉ trừ
+          vất vả. Nhớ ăn uống ngoan ngoãn, giữ gìn sức khoẻ và cười nhiều hơn
+          nhé. Đừng bao giờ suy nghĩ lung tung hay ôm uất ức nhớ nói cho Vũ Duy
+          nhó. Thế giới này có anh ở đây rồi, việc của em là phải yêu thương bản
+          thân mình thật nhiều.Vduy gửi tặng Thúy Anh ❤️
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* --- 1. DANH SÁCH ẢNH TRONG QUẢ CẦU --- */
+      // Bạn hãy thay các link ảnh dưới đây bằng link ảnh của bạn.
+      // Có thể copy dòng đó ra để thêm bao nhiêu ảnh tùy thích!
+      const imageUrls = [
+        "IMG/IMG/1.jpg",
+        "IMG/IMG/2.jpg",
+        "IMG/IMG/3.jpg",
+        "IMG/IMG/4.jpg",
+        "IMG/IMG/5.jpg",
+        "IMG/IMG/6.jpg",
+        "IMG/IMG/7.jpg",
+        "IMG/IMG/8.jpg",
+        "IMG/IMG/9.jpg",
+      ];
+      /* --- 2. TẠO QUẢ CẦU 3D --- */
+      const sphereContainer = document.getElementById("sphere-container");
+      const totalImages = imageUrls.length;
+
+      // Sắp xếp các ảnh thành dạng hình cầu (hoặc vòng tròn 3D nhiều lớp)
+      imageUrls.forEach((url, index) => {
+        const card = document.createElement("div");
+        card.className = "img-card";
+        card.innerHTML = `<img src="${url}" alt="Love">`;
+
+        // Tính toán góc xoay 3D để tạo hình cầu
+        const phi = Math.acos(-1 + (2 * index) / totalImages);
+        const theta = Math.sqrt(totalImages * Math.PI) * phi;
+
+        // Bán kính quả cầu là 160px
+        const rx = (phi * 180) / Math.PI - 90;
+        const ry = (theta * 180) / Math.PI;
+
+        card.style.transform = `rotateY(${ry}deg) rotateX(${rx}deg) translateZ(160px)`;
+        sphereContainer.appendChild(card);
+      });
+
+      /* --- 3. XỬ LÝ CHẠM 2 LẦN VÀ BẬT NHẠC --- */
+      let clickCount = 0;
+      const introScreen = document.getElementById("intro-screen");
+      const mainContent = document.getElementById("main-content");
+      const bgMusic = document.getElementById("bg-music");
+
+      introScreen.addEventListener("click", () => {
+        clickCount++;
+        if (clickCount === 2) {
+          // Ẩn màn hình chờ, hiện màn hình chính
+          introScreen.style.opacity = "0";
+          setTimeout(() => {
+            introScreen.style.display = "none";
+            mainContent.style.display = "flex";
+            // Phát nhạc
+            bgMusic
+              .play()
+              .catch((error) => console.log("Lỗi phát nhạc:", error));
+          }, 500);
+        }
+      });
+
+      /* --- 4. XỬ LÝ ĐÓNG MỞ LÁ THƯ --- */
+      const letterBtn = document.getElementById("letter-icon-btn");
+      const letterModal = document.getElementById("letter-modal");
+      const closeLetter = document.getElementById("close-letter");
+
+      letterBtn.addEventListener("click", () => {
+        letterModal.style.display = "flex";
+      });
+
+      closeLetter.addEventListener("click", () => {
+        letterModal.style.display = "none";
+      });
+
+      /* --- 5. HIỆU ỨNG HẠT LẤP LÁNH (PARTICLES) --- */
+      const canvas = document.getElementById("particle-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particlesArray = [];
+      class Particle {
+        constructor() {
+          this.x = Math.random() * canvas.width;
+          this.y = Math.random() * canvas.height;
+          this.size = Math.random() * 2 + 0.5;
+          this.speedX = Math.random() * 1 - 0.5;
+          this.speedY = Math.random() * 1 - 0.5;
+          // Màu hồng nhạt lấp lánh
+          this.color = `rgba(255, ${Math.floor(Math.random() * 100 + 100)}, ${Math.floor(Math.random() * 100 + 150)}, ${Math.random()})`;
+        }
+        update() {
+          this.x += this.speedX;
+          this.y += this.speedY;
+          if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+          if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+        }
+        draw() {
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function initParticles() {
+        for (let i = 0; i < 150; i++) {
+          particlesArray.push(new Particle());
+        }
+      }
+      initParticles();
+
+      function animateParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < particlesArray.length; i++) {
+          particlesArray[i].update();
+          particlesArray[i].draw();
+        }
+        requestAnimationFrame(animateParticles);
+      }
+      animateParticles();
+
+      // Cập nhật lại canvas khi xoay màn hình điện thoại
+      window.addEventListener("resize", () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
+    </script>
+  </body>
+</html>
